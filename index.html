@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prevailing Banquet — Meal Check</title>
+<style>
+  :root{--bg:#f7f5f2;--card:#ffffff;--accent:#6b3b8a;--muted:#6b6b6b}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; background:var(--bg); margin:0; padding:18px; color:#222}
+  .wrap{max-width:720px;margin:12px auto}
+  header{display:flex;align-items:center;gap:12px}
+  .logo{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#c36);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  h1{margin:0;font-size:18px}
+  p.lead{margin:6px 0 18px;color:var(--muted);font-size:13px}
+  .card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(30,30,30,0.06);margin-bottom:12px}
+  label{display:block;font-size:13px;margin-bottom:6px;color:#333}
+  input[type="text"], select, input[type="number"], input[type="password"]{width:100%;padding:10px;border-radius:8px;border:1px solid #e3e3e3;font-size:15px;box-sizing:border-box}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{padding:10px 14px;border-radius:10px;border:0;font-weight:600;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
+  .muted{color:var(--muted);font-size:13px}
+  .small{font-size:13px}
+  .danger{background:#c33}
+  footer{margin-top:12px;font-size:12px;color:var(--muted);text-align:center}
+  .log{max-height:220px;overflow:auto;border-radius:8px;padding:8px;font-family:monospace;background:#fbfbfb;border:1px dashed #eee;font-size:13px}
+  .warning{color:#c33;font-weight:700}
+  @media (max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">PB</div>
+    <div>
+      <h1>PREVAILING BANQUET — Meal Check</h1>
+      <p class="lead">RCCG Goodnews Parish — register meals taken. One course meal per person.</p>
+    </div>
+  </header>
+
+  <div class="card" id="authCard">
+    <label>Admin Password</label>
+    <input id="adminPass" type="password" placeholder="Enter password" />
+    <div style="height:10px"></div>
+    <button id="authBtn">Authenticate</button>
+    <div id="authStatus" class="muted small"></div>
+  </div>
+
+  <div id="mainForm" style="display:none">
+    <div class="card" id="ticketCard">
+      <label>Ticket Holder Name</label>
+      <input id="holderName" type="text" placeholder="Full name" />
+      <div style="height:8px"></div>
+      <label>Phone Number</label>
+      <input id="phone" type="text" placeholder="Phone number" />
+      <div style="height:8px"></div>
+      <label>Address</label>
+      <input id="address" type="text" placeholder="Address" />
+    </div>
+
+    <div class="card">
+      <label>Main Food / Course</label>
+      <select id="foodSelect">
+        <option value="" disabled selected>Select meal/course</option>
+        <option>Egusi</option>
+        <option>Afang</option>
+        <option>White Soup</option>
+        <option>Jollof Rice</option>
+        <option>Fried Rice</option>
+        <option>Porridge Plantain</option>
+      </select>
+      <div style="height:10px"></div>
+      <label>Drinks</label>
+      <select id="drinkSelect">
+        <option value="" disabled selected>Select a drink</option>
+        <option>Coca Cola</option>
+        <option>Pepsi</option>
+        <option>Fanta</option>
+        <option>Sprite</option>
+        <option>Mirinda</option>
+        <option>7 Up</option>
+        <option>Mountain Dew</option>
+        <option>Schweppes</option>
+        <option>Soft Drink (Other)</option>
+      </select>
+      <div style="height:10px"></div>
+      <div class="row">
+        <div>
+          <label>Quantity</label>
+          <input id="qty" type="number" min="1" value="1" />
+          <div class="muted small">Only one collection per person is allowed.</div>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="recordBtn">Record Meal</button>
+        </div>
+      </div>
+      <div style="height:10px"></div>
+      <div id="status" class="muted small"></div>
+    </div>
+
+    <div class="card">
+      <label>Recent Records (this device)</label>
+      <input type="text" id="search" placeholder="Search by name, phone, or address" style="margin-bottom:6px;padding:6px;border-radius:6px;border:1px solid #ccc;width:100%;">
+      <div id="log" class="log">No records yet.</div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button id="exportCsv">Export CSV</button>
+        <button id="clearLocal" class="danger">Clear Local Data</button>
+      </div>
+      <div style="margin-top:8px;font-size:13px;">Total Meals Recorded: <span id="totalCount">0</span></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="small">Made for PREVAILING BANQUET — one collection only per ticket holder.</div>
+  </footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'prevailing_meals';
+const ADMIN_PASSWORD = 'YourSecurePasswordHere'; // Change to your secure password
+
+const $ = id => document.getElementById(id);
+const holderNameInput = $('holderName');
+const phoneInput = $('phone');
+const addressInput = $('address');
+const foodSelect = $('foodSelect');
+const drinkSelect = $('drinkSelect');
+const qtyInput = $('qty');
+const recordBtn = $('recordBtn');
+const logEl = $('log');
+const statusEl = $('status');
+const exportCsvBtn = $('exportCsv');
+const clearLocalBtn = $('clearLocal');
+const searchInput = $('search');
+const totalCountEl = $('totalCount');
+const authBtn = $('authBtn');
+const adminPassInput = $('adminPass');
+const authStatus = $('authStatus');
+const mainForm = $('mainForm');
+
+function loadRecords(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');}catch(e){return [];}}
+function saveRecords(records){localStorage.setItem(STORAGE_KEY, JSON.stringify(records));}
+function hasCollected(holderName, phone, address){
+  const records = loadRecords();
+  return records.some(r => r.holderName===holderName && r.phone===phone && r.address===address);
+}
+function addRecord(rec){
+  if(hasCollected(rec.holderName, rec.phone, rec.address)){
+    statusEl.innerHTML = `&#10060; Warning: ${rec.holderName || 'Holder'} has already collected a meal.`;
+    statusEl.classList.add('warning');
+    return false;
+  }
+  statusEl.classList.remove('warning');
+  const records=loadRecords();
+  records.push(rec);
+  saveRecords(records);
+  renderLog();
+  return true;
+}
+function renderLog(filter=''){ 
+  const recs=loadRecords().slice(-50).reverse().filter(r=>{
+    const text = (r.holderName + r.phone + r.address).toLowerCase();
+    return text.includes(filter.toLowerCase());
+  });
+  if(!recs.length){logEl.textContent='No records yet.';totalCountEl.textContent='0'; return;}
+  logEl.innerHTML=recs.map(r=>`${r.time} — ${r.holderName||''}${r.phone?' / '+r.phone:''}${r.address?' / '+r.address:''} — ${r.food || ''}${r.drink ? ' / ' + r.drink : ''} x${r.qty}`).join('\n');
+  totalCountEl.textContent = loadRecords().length;
+}
+function exportCSV(){
+  const recs=loadRecords();
+  if(!recs.length){alert('No records to export');return;}
+  const header=['timestamp','holderName','phone','address','food','drink','qty','note'];
+  const rows=recs.map(r=>header.map(h=>JSON.stringify(r[h]??'')).join(','));
+  const csv=[header.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`prevailing_meals_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+async function recordMeal(){
+  const food=foodSelect.value||'';
+  const drink=drinkSelect.value||'';
+  if(!food && !drink){statusEl.textContent='Please select a meal or drink.';return;}
+  let qty=parseInt(qtyInput.value||'1',10);if(isNaN(qty)||qty<1) qty=1;
+  const rec={timestamp:Date.now(),time:new Date().toLocaleString(),holderName:holderNameInput.value.trim()||'',phone:phoneInput.value.trim()||'',address:addressInput.value.trim()||'',food:food,drink:drink,qty:qty,note:''};
+  if(addRecord(rec)){
+    statusEl.innerHTML = `&#9989; Recorded ${qty} ${food || ''}${drink ? ' / ' + drink : ''} for ${holderNameInput.value.trim()||'holder'}`;
+  }
+}
+recordBtn.addEventListener('click',recordMeal);
+exportCsvBtn.addEventListener('click',exportCSV);
+clearLocalBtn.addEventListener('click',()=>{if(!confirm('Clear all local records?'))return;localStorage.removeItem(STORAGE_KEY);renderLog();statusEl.textContent='Local data cleared.';});
+searchInput.addEventListener('input',()=>renderLog(searchInput.value));
+
+// Admin authentication
+authBtn.addEventListener('click',()=>{
+  if(adminPassInput.value === ADMIN_PASSWORD){
+    mainForm.style.display='block';
+    authStatus.textContent='Authenticated';
+    authStatus.style.color='green';
+    authCard.style.display='none';
+  }else{
+    authStatus.textContent='Incorrect password';
+    authStatus.style.color='red';
+  }
+});
+
+renderLog();
+</script>
+</body>
+</html>
